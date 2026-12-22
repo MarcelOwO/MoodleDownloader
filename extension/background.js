@@ -20,7 +20,7 @@ async function fetchHtml(url) {
   const response = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(15000) });
   const isHtml = response.headers.get("content-type")?.includes("html");
   if (!isHtml) await response.body?.cancel();
-  return { url: response.url, html: isHtml ? await response.text() : "" };
+  return { url: response.url, isFile: !isHtml, html: isHtml ? await response.text() : "" };
 }
 
 async function printNext() {

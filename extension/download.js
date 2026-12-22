@@ -3,7 +3,8 @@
   if (window.moodleDownloaderRunning) return;
   window.moodleDownloaderRunning = true;
 
-  const WANTED = /\.(pdf|tar|tar\.\w+|tgz|tbz2?|txz|tzst)$/i;
+  // Every other file type is downloaded. Recordings would make the zip huge.
+  const MEDIA = /\.(mp4|m4v|mov|webm|mkv|avi|wmv|mp3|m4a|wav|ogg)$/i;
   const HTML = /\.html?$/i;
   // Activities that can contain files. Their pages are opened to look inside.
   const ACTIVITY = /\/mod\/(resource|folder|page|assign|url)\/view\.php$/;
@@ -40,7 +41,7 @@
     const name = fileName(url);
     const external = url.origin !== location.origin;
     const activity = !external && lookInside && ACTIVITY.exec(url.pathname)?.[1];
-    if (!external && !activity && !WANTED.test(name) && !HTML.test(name)) return;
+    if (!external && !activity && !name) return;
 
     // Only "id" is passed on, so links like "edit submission" just open the activity.
     const key = activity ? `${url.pathname}?id=${url.searchParams.get("id")}` : linkKey(url);
@@ -61,15 +62,15 @@
     }
     if (!page) return;
 
-    if (page.isFile) {
-      if (DECK.test(page.html)) addDeck(page.url);
+    if (page.isDeck) {
+      if (!decks.includes(printUrl(page.url))) decks.push(printUrl(page.url));
     } else {
       const doc = new DOMParser().parseFromString(page.html, "text/html");
       for (const link of linksIn(doc, page.url)) await visit(link, false);
     }
   }
 
-  // Fetch from Moodle. Wanted files are stored; HTML is returned for a closer look.
+  // Fetch from Moodle. Files are stored; pages and slide decks are returned.
   async function openMoodle(target) {
     const response = await fetch(target);
     const url = new URL(response.url);
@@ -79,29 +80,30 @@
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
     const name = fileName(url);
-    const alreadyDone = url.href !== target.href && name && seen.has(linkKey(url));
-    if (name && !alreadyDone) seen.add(linkKey(url));
-
-    if (!alreadyDone && WANTED.test(name)) {
-      files.push({ name: uniqueName(name), data: new Uint8Array(await response.arrayBuffer()) });
-    } else if (!alreadyDone && (!name || HTML.test(name))) {
-      if (!name && fileName(target)) throw new Error("not a file");
-      return { url, html: await response.text(), isFile: Boolean(name) };
-    } else {
-      await response.body?.cancel(); // e.g. a video: don't download it
+    if (!name) {
+      if (fileName(target)) throw new Error("not a file");
+      return { url, html: await response.text() };
     }
+
+    const alreadyDone = url.href !== target.href && seen.has(linkKey(url));
+    seen.add(linkKey(url));
+    if (alreadyDone || MEDIA.test(name)) {
+      await response.body?.cancel(); // stop the transfer
+      if (!alreadyDone) throw new Error(`video/audio: ${name}`);
+      return;
+    }
+
+    const data = new Uint8Array(await response.arrayBuffer());
+    if (HTML.test(name) && DECK.test(new TextDecoder().decode(data))) return { url, isDeck: true };
+    files.push({ name: uniqueName(name), data });
   }
 
   // Other websites are only checked for slide decks.
   async function openExternal(url) {
-    if (WANTED.test(url.pathname)) throw new Error("on another website, not downloaded");
     const answer = await chrome.runtime.sendMessage({ fetchHtml: url.href });
     if (answer.error) throw new Error(`could not be checked: ${answer.error}`);
-    return { url: new URL(answer.url), html: answer.html, isFile: true };
-  }
-
-  function addDeck(url) {
-    if (!decks.includes(printUrl(url))) decks.push(printUrl(url));
+    if (answer.isFile) throw new Error("file on another website, not downloaded");
+    if (DECK.test(answer.html)) return { url: new URL(answer.url), isDeck: true };
   }
 
   // reveal.js switches to its PDF export mode when the address has ?print-pdf.
@@ -144,24 +146,26 @@
   // Two different files with the same name: "sheet.pdf", "sheet (2).pdf"
   function uniqueName(original) {
     const name = cleanName(original);
+    const extension = name.match(/(\.tar)?\.[^.]+$/)?.[0] ?? "";
+    const stem = name.slice(0, name.length - extension.length);
     const taken = new Set(files.map((file) => file.name.toLowerCase()));
     let result = name;
-    for (let n = 2; taken.has(result.toLowerCase()); n++) {
-      result = name.replace(WANTED, (extension) => ` (${n})${extension}`);
-    }
+    for (let n = 2; taken.has(result.toLowerCase()); n++) result = `${stem} (${n})${extension}`;
     return result;
   }
 
   function finish() {
     status.textContent = files.length
       ? `Done: ${files.length} files. `
-      : "No PDF or tar files found on this page.";
+      : "No files found on this page.";
 
     if (files.length) {
-      const title = document.querySelector("h1")?.textContent || document.title;
+      const title = cleanName(document.querySelector("h1")?.textContent || document.title) || "Moodle";
+      // Everything goes into one folder, so unpacking never scatters files.
+      const entries = files.map(({ name, data }) => ({ name: `${title}/${name}`, data }));
       const save = document.createElement("a");
-      save.href = URL.createObjectURL(makeZip(files));
-      save.download = `${cleanName(title) || "Moodle"}.zip`;
+      save.href = URL.createObjectURL(makeZip(entries));
+      save.download = `${title}.zip`;
       save.textContent = "Save again";
       status.append(save);
       save.click();

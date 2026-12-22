@@ -2,8 +2,9 @@
 
 Safari extension. Open a Moodle course page, click the toolbar button, and it saves:
 
-- **every PDF and tar archive** linked on the page, including those inside folders,
-  text pages and assignments, as one zip named after the course
+- **every file** linked on the page (PDF, zip, tar, ipynb, code, Office, ...), including
+  those inside folders, text pages and assignments, as one zip. It unpacks to a single
+  folder named after the course; files with the same name become `name (2).pdf`
 - **every reveal.js / Quarto slide deck** (the HTML ones), by opening it in its PDF
   export mode and then opening the print dialog: choose *PDF → Save as PDF*
 
@@ -30,7 +31,7 @@ to **Ask for each download**.
 - It covers the page you are on. If a course shows one section per page, click once per section.
 - Safari does not let extensions save a PDF silently, so each slide deck needs one
   click in the print dialog.
-- PDFs hosted on other websites are listed, not downloaded.
+- Videos, audio and files hosted on other websites are listed, not downloaded.
 
 ## Code
 
