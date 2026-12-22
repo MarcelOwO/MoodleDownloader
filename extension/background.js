@@ -11,9 +11,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     fetchExternal(message.fetchExternal).then(reply, (error) => reply({ error: error.message }));
     return true; // reply comes later
   }
-  // Slide decks are printed one at a time: print.js reports back after each one.
-  if (message.printDecks) chrome.storage.session.set({ decks: message.printDecks }).then(printNext);
-  if (message.deckDone) printNext();
+  if (message.openTabs) message.openTabs.forEach((url) => chrome.tabs.create({ url, active: false }));
 });
 
 // Returns { url, html } for a web page or { name, base64 } for a file.
@@ -51,11 +49,4 @@ function externalName(response, type) {
   } catch {} // not encoded
   if (type.includes("pdf") && !/\.pdf$/i.test(name)) name += ".pdf"; // e.g. arXiv
   return name;
-}
-
-async function printNext() {
-  const { decks = [] } = await chrome.storage.session.get("decks");
-  if (!decks.length) return;
-  await chrome.storage.session.set({ decks: decks.slice(1) });
-  await chrome.tabs.create({ url: decks[0] });
 }

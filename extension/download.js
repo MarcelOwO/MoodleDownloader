@@ -2,7 +2,7 @@
 (async () => {
   if (window.moodleDownloaderRunning) return;
 
-  // Clicked while looking at a slide deck: export just that one.
+  // Clicked while looking at a slide deck: switch it to its PDF export mode.
   if (document.querySelector(".reveal > .slides")) {
     location.href = printUrl(location);
     return;
@@ -161,10 +161,9 @@
     if (!decks.includes(printUrl(url))) decks.push(printUrl(url));
   }
 
-  // reveal.js switches to its PDF export mode when the address has ?print-pdf.
-  // The second parameter tells print.js to take over.
+  // What pressing E does. Older decks use print-pdf, newer ones view=print.
   function printUrl(url) {
-    return `${url.origin}${url.pathname}?print-pdf&moodle-downloader`;
+    return `${url.origin}${url.pathname}?print-pdf&view=print`;
   }
 
   // Main content of a page, without menus and footers.
@@ -259,12 +258,11 @@
     box.status.textContent = `Done: ${count} files and the text of ${pages.length} pages.`;
 
     if (decks.length) {
-      const exportDecks = () => chrome.runtime.sendMessage({ printDecks: decks });
-      const again = document.createElement("button");
-      again.textContent = "Export again";
-      again.onclick = exportDecks;
-      box.details.append(`Exporting ${decks.length} slide deck(s) as PDF. `, again);
-      exportDecks();
+      const open = document.createElement("button");
+      open.textContent = "Open in export mode";
+      open.onclick = () => chrome.runtime.sendMessage({ openTabs: decks });
+      box.details.append(
+        `${decks.length} slide deck(s): unpack the zip, then run "Export slides" to get PDFs. Or by hand: `, open);
     }
     if (skipped.length) {
       const list = document.createElement("div");

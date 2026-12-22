@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Moodle Downloader",
-  "version": "1.2",
+  "version": "1.3",
   "description": "Saves everything on the current Moodle page: files, text and HTML slide decks.",
   "icons": { "128": "icon.svg" },
   "action": {
@@ -9,7 +9,6 @@
     "default_icon": "icon.svg"
   },
   "background": { "service_worker": "background.js" },
-  "content_scripts": [{ "matches": ["*://*/*"], "js": ["print.js"] }],
-  "permissions": ["activeTab", "scripting", "storage"],
+  "permissions": ["activeTab", "scripting"],
   "host_permissions": ["*://*/*"]
 }

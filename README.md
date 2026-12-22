@@ -6,13 +6,25 @@ Safari extension. Open a Moodle course page, click the toolbar button, and it sa
   inside folders, text pages, assignments, books and forums, and files linked on other websites
 - **all text**: section descriptions, assignments, announcements, book chapters and so on, in
   `Course info.html`, with links that open the downloaded files
-- **every reveal.js / Quarto slide deck** (the HTML ones), by opening it in its PDF
-  export mode and then opening the print dialog: choose *PDF → Save as PDF*
+- **every reveal.js / Quarto slide deck** (the HTML ones), see below
 
 Files and text arrive as one zip that unpacks to a single folder named after the course.
 Files with the same name become `name (2).pdf`. Above 1 GB it is split into several zips.
 
-Clicking the button while viewing a slide deck exports just that deck.
+## Slide decks to PDF
+
+Safari extensions can't use *File → Export as PDF*, so a small Mac script does it:
+
+1. Unpack the zip in Downloads (Safari usually does this itself).
+2. Double-click `Export slides.command`.
+
+It finds every HTML deck in Downloads and saves a PDF next to it, one page per slide. For
+another folder, run `swift export-slides.swift <folder>`. It needs Apple's command line
+tools (`xcode-select --install`).
+
+By hand: click the toolbar button while viewing a deck. It switches to export mode, like
+pressing `E`. Then choose *File → Export as PDF*. Decks hosted on other websites are not in
+the zip, so they need this route.
 
 ## Install (Safari 26 or newer)
 
@@ -34,8 +46,6 @@ to **Ask for each download**.
 
 - Lessons, SCORM packages and external tools are not opened, because that can start an attempt.
 - Quiz questions are not saved, only the quiz's description page.
-- Safari does not let extensions save a PDF silently, so each slide deck needs one
-  click in the print dialog.
 - Files over 40 MB on other websites are not downloaded.
 - Anything that could not be saved is listed at the end of `Course info.html`.
 
@@ -43,8 +53,8 @@ to **Ask for each download**.
 
 | File | Job |
 | --- | --- |
-| `background.js` | toolbar button, slide deck queue |
+| `background.js` | toolbar button, access to other websites |
 | `download.js` | walks the links on the page and collects files |
 | `info.js` | builds `Course info.html` |
 | `zip.js` | writes the zip |
-| `print.js` | waits for a deck's export mode, then prints |
+| `../export-slides.swift` | turns HTML slide decks into PDFs |
