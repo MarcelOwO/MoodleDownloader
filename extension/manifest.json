@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Moodle Downloader",
+  "version": "1.0",
+  "description": "Saves every PDF, tar archive and HTML slide deck linked on the current Moodle page.",
+  "icons": { "128": "icon.svg" },
+  "action": {
+    "default_title": "Download all PDFs and tar files",
+    "default_icon": "icon.svg"
+  },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["*://*/*"], "js": ["print.js"] }],
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["*://*/*"]
+}
