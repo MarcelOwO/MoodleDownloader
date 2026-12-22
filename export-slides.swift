@@ -1,6 +1,8 @@
 // Turns downloaded HTML slide decks (Quarto / reveal.js) into PDFs.
 //
-//   swift export-slides.swift [folder or file ...]     default: ~/Downloads
+//   swift export-slides.swift [folder or file ...]
+//
+// Without arguments, it asks for the folder or files in a Finder dialog.
 //
 // Same as doing it by hand in Safari: press E, wait, File > Export as PDF.
 // Each PDF is saved next to its deck, one page per slide. Decks that already
@@ -8,6 +10,7 @@
 
 import AppKit
 import PDFKit
+import UniformTypeIdentifiers
 import WebKit
 
 // Once the export layout is finished, returns [x, y, width, height] of every slide.
@@ -166,19 +169,36 @@ func htmlFiles(in location: URL) -> [URL] {
     return files?.compactMap { $0 as? URL } ?? []
 }
 
-let arguments = CommandLine.arguments.dropFirst()
-let locations =
-    arguments.isEmpty
-    ? [FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")]
-    : arguments.map { URL(fileURLWithPath: $0) }
-
-let decks = locations.flatMap(htmlFiles).filter {
-    isDeck($0) && !FileManager.default.fileExists(atPath: pdfURL(for: $0).path)
+func askForLocations() -> [URL] {
+    let panel = NSOpenPanel()
+    panel.message = "Choose a course folder, or the HTML slide decks themselves."
+    panel.prompt = "Export"
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = true
+    panel.allowsMultipleSelection = true
+    panel.allowedContentTypes = [.html]
+    NSApplication.shared.activate(ignoringOtherApps: true)
+    return panel.runModal() == .OK ? panel.urls : []
 }
-print("\(decks.count) slide deck(s) to export")
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
+
+let arguments = CommandLine.arguments.dropFirst()
+let locations = arguments.isEmpty ? askForLocations() : arguments.map { URL(fileURLWithPath: $0) }
+if locations.isEmpty {
+    print("Nothing selected.")
+    exit(0)
+}
+
+let decks = locations.flatMap(htmlFiles).filter { file in
+    guard isDeck(file) else { return false }
+    let hasPDF = FileManager.default.fileExists(atPath: pdfURL(for: file).path)
+    if hasPDF { print("\(file.lastPathComponent) … skipped, already has a PDF") }
+    return !hasPDF
+}
+print("\(decks.count) slide deck(s) to export")
+
 let exporter = Exporter(decks: decks)
 DispatchQueue.main.async { exporter.next() }
 app.run()

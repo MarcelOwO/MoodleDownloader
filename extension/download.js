@@ -262,7 +262,7 @@
       open.textContent = "Open in export mode";
       open.onclick = () => chrome.runtime.sendMessage({ openTabs: decks });
       box.details.append(
-        `${decks.length} slide deck(s): unpack the zip, then run "Export slides" to get PDFs. Or by hand: `, open);
+        `${decks.length} slide deck(s): unpack the zip, then open "Export slides" and choose the folder to get PDFs. Or by hand: `, open);
     }
     if (skipped.length) {
       const list = document.createElement("div");

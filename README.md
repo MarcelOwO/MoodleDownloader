@@ -15,12 +15,12 @@ Files with the same name become `name (2).pdf`. Above 1 GB it is split into seve
 
 Safari extensions can't use *File → Export as PDF*, so a small Mac script does it:
 
-1. Unpack the zip in Downloads (Safari usually does this itself).
-2. Double-click `Export slides.command`.
+1. Unpack the zip.
+2. Double-click `Export slides.command` and choose the course folder, or single HTML files.
 
-It finds every HTML deck in Downloads and saves a PDF next to it, one page per slide. For
-another folder, run `swift export-slides.swift <folder>`. It needs Apple's command line
-tools (`xcode-select --install`).
+It saves a PDF next to each deck, one page per slide, and skips decks that already have one.
+It needs Apple's command line tools (`xcode-select --install`). From a terminal:
+`swift export-slides.swift <folder or files>`.
 
 By hand: click the toolbar button while viewing a deck. It switches to export mode, like
 pressing `E`. Then choose *File → Export as PDF*. Decks hosted on other websites are not in
